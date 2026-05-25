@@ -1,0 +1,16 @@
+Instructions to set up and run the application:
+
+Step 1: Install dependencies
+Open a terminal or command prompt on your computer.
+Type the following command and press Enter:
+
+pip install flask tensorflow pillow
+
+Step 2: Run the Flask application
+
+- Open a terminal or command prompt and navigate to the directory where `app.py` is located:
+  cd project\image-caption-generator-main
+- Run the app:
+  python app.py
+- Open your browser and go to:
+  http://127.0.0.1:5000

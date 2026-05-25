@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Image Caption Generator</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card: #151b2c;
+      --border: rgba(255, 255, 255, 0.08);
+      --primary: #4f46e5;
+      --success: #10b981;
+      --text: #f3f4f6;
+      --text-muted: #9ca3af;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 1.5rem;
+    }
+    .app-container {
+      width: 100%;
+      max-width: 1050px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+    }
+    @media (max-width: 850px) {
+      .app-container { grid-template-columns: 1fr; }
+    }
+    .panel { padding: 2.5rem; }
+    .panel-left { border-right: 1px solid var(--border); }
+    @media (max-width: 850px) {
+      .panel-left { border-right: none; border-bottom: 1px solid var(--border); }
+    }
+    .logo { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 2rem; }
+    .logo i { color: var(--primary); font-size: 1.5rem; }
+    .logo h1 { font-size: 1.25rem; font-weight: 700; }
+    .dropzone {
+      border: 2px dashed rgba(255, 255, 255, 0.15);
+      border-radius: 16px;
+      padding: 2.5rem 1.5rem;
+      text-align: center;
+      cursor: pointer;
+      position: relative;
+      background: rgba(255, 255, 255, 0.01);
+      transition: all 0.2s;
+    }
+    .dropzone:hover { border-color: var(--primary); background: rgba(79, 70, 229, 0.04); }
+    .dropzone i { font-size: 2rem; color: var(--text-muted); margin-bottom: 1rem; }
+    .dropzone input { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+    .btn-submit {
+      width: 100%;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 0.85rem;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 1.25rem;
+      transition: background 0.2s;
+    }
+    .btn-submit:hover { background: #4338ca; }
+    .preview { margin-top: 1.25rem; border-radius: 12px; max-height: 260px; width: 100%; object-fit: contain; background: #0c0f17; border: 1px solid var(--border); }
+    .result-box { margin-top: 1.5rem; background: rgba(16, 185, 129, 0.06); border: 1px solid rgba(16, 185, 129, 0.2); border-radius: 14px; padding: 1.25rem; }
+    .result-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
+    .result-title { font-size: 0.75rem; font-weight: 700; color: var(--success); text-transform: uppercase; letter-spacing: 0.05em; }
+    .btn-audio { background: transparent; border: none; color: var(--success); cursor: pointer; font-size: 1rem; }
+    .caption-text { font-size: 1.1rem; font-weight: 600; }
+    .info-section { margin-bottom: 1.75rem; }
+    .info-section h3 { font-size: 1rem; font-weight: 600; margin-bottom: 0.75rem; display: flex; align-items: center; gap: 0.5rem; }
+    .info-section h3 i { color: var(--primary); }
+    .info-section p { font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; }
+    .metrics-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem; margin-top: 0.75rem; }
+    .metric-card { background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border); border-radius: 10px; padding: 0.75rem; display: flex; justify-content: space-between; align-items: center; }
+    .metric-name { font-size: 0.8rem; color: var(--text-muted); }
+    .metric-val { font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; font-weight: 600; color: var(--primary); }
+    .loader { display: none; position: absolute; inset: 0; background: rgba(21, 27, 44, 0.95); justify-content: center; align-items: center; flex-direction: column; border-radius: 16px; z-index: 5; }
+    .spinner { width: 35px; height: 35px; border: 3px solid rgba(255, 255, 255, 0.1); border-top-color: var(--primary); border-radius: 50%; animation: spin 0.8s linear infinite; margin-bottom: 0.75rem; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <div class="panel panel-left" style="position: relative;">
+      <div class="loader" id="loader">
+        <div class="spinner"></div>
+        <p style="font-size: 0.85rem; font-weight: 500;">Analyzing image...</p>
+      </div>
+      
+      <div class="logo">
+        <i class="fa-solid fa-circle-nodes"></i>
+        <h1>Image Caption Generator</h1>
+      </div>
+
+      <form id="upload-form" action="/submit" method="post" enctype="multipart/form-data">
+        <div class="dropzone" id="dropzone">
+          <i class="fa-regular fa-image"></i>
+          <p style="font-size: 0.9rem; font-weight: 500; margin-bottom: 0.25rem;">Choose or drag an image</p>
+          <p style="font-size: 0.75rem; color: var(--text-muted);">Supports PNG, JPG, JPEG</p>
+          <input type="file" name="my_image" id="file-input" accept="image/*" required>
+        </div>
+
+        <img id="preview" class="preview" style="display: none;" alt="Preview">
+        
+        <button type="submit" class="btn-submit">Generate Caption</button>
+      </form>
+
+      {% if prediction %}
+        <div class="result-box">
+          <div class="result-header">
+            <span class="result-title"><i class="fa-solid fa-circle-check"></i> Prediction</span>
+            <button class="btn-audio" onclick="speakText()" title="Listen"><i class="fa-solid fa-volume-high"></i></button>
+          </div>
+          {% if img_path %}
+            <img src="{{img_path}}" style="width: 100%; max-height: 220px; object-fit: contain; border-radius: 8px; margin-bottom: 0.75rem; border: 1px solid var(--border);" alt="Uploaded Image">
+          {% endif %}
+          <p class="caption-text" id="caption">{{prediction}}</p>
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="panel panel-right">
+      <div class="info-section">
+        <h3><i class="fa-solid fa-circle-info"></i> Project Concept</h3>
+        <p>This is a complete AI/DS major project applying a hybrid CNN-RNN architecture to describe image content. It leverages pre-trained Xception weights for feature encoding combined with an LSTM language model for text generation.</p>
+      </div>
+
+      <div class="info-section">
+        <h3><i class="fa-solid fa-gears"></i> Technical Stack</h3>
+        <p>Preprocessed using Flickr8k dataset, tokenized to vocabulary size of 8k+ words, with Xception average pooling output (2048-dim features) feeding into dense decoder layers.</p>
+      </div>
+
+      <div class="info-section">
+        <h3><i class="fa-solid fa-chart-simple"></i> Evaluation Metrics</h3>
+        <div class="metrics-grid">
+          <div class="metric-card"><span class="metric-name">BLEU-1</span><span class="metric-val">0.605</span></div>
+          <div class="metric-card"><span class="metric-name">BLEU-2</span><span class="metric-val">0.432</span></div>
+          <div class="metric-card"><span class="metric-name">BLEU-3</span><span class="metric-val">0.321</span></div>
+          <div class="metric-card"><span class="metric-name">BLEU-4</span><span class="metric-val">0.224</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const fileInput = document.getElementById('file-input');
+    const preview = document.getElementById('preview');
+    const form = document.getElementById('upload-form');
+    const loader = document.getElementById('loader');
+
+    fileInput.addEventListener('change', () => {
+      const file = fileInput.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          preview.src = e.target.result;
+          preview.style.display = 'block';
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+
+    form.addEventListener('submit', () => {
+      loader.style.display = 'flex';
+    });
+
+    function speakText() {
+      const text = document.getElementById('caption').innerText;
+      if ('speechSynthesis' in window && text) {
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.rate = 0.9;
+        window.speechSynthesis.speak(utterance);
+      }
+    }
+  </script>
+</body>
+</html>
